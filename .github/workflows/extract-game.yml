@@ -5,9 +5,9 @@ on:
   workflow_dispatch:
     inputs:
       zip_file:
-        description: "ZIP file path"
+        description: "اسم ملف ZIP الموجود في المستودع"
         required: true
-        default: "game.zip"
+        default: "BankAlHazz_3D_Unity_Starter_Enhanced.zip"
 
 jobs:
   extract:
@@ -22,7 +22,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Extract game
+      - name: Extract game files
         run: |
           python extract_game.py "${{ inputs.zip_file }}" --output game_files
 
@@ -31,4 +31,6 @@ jobs:
         with:
           name: extracted-game-files
           path: game_files/
+          if-no-files-found: error
+          retention-days: 7
           
