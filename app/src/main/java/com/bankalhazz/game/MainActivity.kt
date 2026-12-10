@@ -2,772 +2,747 @@ package com.bankalhazz.game
 
 import android.app.Activity
 import android.os.Bundle
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.RectF
-import android.graphics.BitmapFactory
-import android.view.View
-import android.view.MotionEvent
 import android.content.pm.ActivityInfo
-import android.view.WindowManager
-import android.widget.Toast
+import android.graphics.*
+import android.view.MotionEvent
+import android.view.View
 import kotlin.random.Random
 
 class MainActivity : Activity() {
-
-    private lateinit var game: GameView
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        window.statusBarColor = Color.rgb(9, 11, 19)
+        window.navigationBarColor = Color.rgb(9, 11, 19)
+        setContentView(BankGameView())
+    }
+}
 
-        requestedOrientation =
-            ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+private data class Player(
+    val name: String,
+    val color: Int,
+    var money: Int = 15000,
+    var position: Int = 0,
+    var bankrupt: Boolean = false,
+    var inJail: Boolean = false,
+    var jailTurns: Int = 0
+)
 
-        window.setFlags(
-            WindowManager.LayoutParams.FLAG_FULLSCREEN,
-            WindowManager.LayoutParams.FLAG_FULLSCREEN
-        )
+private data class Property(
+    val name: String,
+    val price: Int,
+    val rent: Int,
+    val color: Int,
+    var owner: Int = -1,
+    var level: Int = 0
+)
 
-        @Suppress("DEPRECATION")
-        window.decorView.systemUiVisibility =
-            View.SYSTEM_UI_FLAG_FULLSCREEN or
-            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
-            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+private class BankGameView : View {
 
-        game = GameView()
-        setContentView(game)
+    private val bg = Color.rgb(9, 11, 19)
+    private val panel = Color.rgb(21, 26, 41)
+    private val purple = Color.rgb(139, 124, 255)
+    private val cyan = Color.rgb(85, 214, 232)
+    private val white = Color.WHITE
+    private val muted = Color.rgb(165, 173, 195)
+
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    private val players = mutableListOf(
+        Player("أحمر", Color.rgb(255, 91, 91)),
+        Player("أزرق", Color.rgb(76, 157, 255)),
+        Player("أخضر", Color.rgb(70, 210, 139)),
+        Player("أصفر", Color.rgb(255, 204, 77))
+    )
+
+    private val properties = arrayOf(
+        Property("شارع النيل", 1200, 200, Color.rgb(115, 190, 230)),
+        Property("شارع الهرم", 1400, 250, Color.rgb(115, 190, 230)),
+        Property("ميدان الجيزة", 1600, 300, Color.rgb(115, 190, 230)),
+        Property("محطة القطار", 2000, 400, Color.LTGRAY),
+        Property("شارع التحرير", 1800, 350, Color.rgb(240, 120, 120)),
+        Property("وسط البلد", 2200, 450, Color.rgb(240, 120, 120)),
+        Property("شارع قصر النيل", 2400, 500, Color.rgb(240, 120, 120)),
+        Property("فرصة", 0, 0, Color.rgb(85, 214, 232)),
+        Property("شارع الجامعة", 2600, 550, Color.rgb(235, 170, 80)),
+        Property("شارع السودان", 2800, 600, Color.rgb(235, 170, 80)),
+        Property("المطار", 3000, 650, Color.LTGRAY),
+        Property("شارع المعادي", 3200, 700, Color.rgb(100, 190, 130)),
+        Property("حدائق المعادي", 3400, 750, Color.rgb(100, 190, 130)),
+        Property("ضريبة", 0, 0, Color.rgb(255, 100, 100)),
+        Property("شارع الإسكندرية", 3600, 800, Color.rgb(100, 160, 240)),
+        Property("كورنيش البحر", 3800, 850, Color.rgb(100, 160, 240)),
+        Property("محطة المترو", 2000, 400, Color.LTGRAY),
+        Property("شارع الساحل", 4000, 900, Color.rgb(190, 120, 230)),
+        Property("شارع القلعة", 4200, 950, Color.rgb(190, 120, 230)),
+        Property("فرصة", 0, 0, Color.rgb(85, 214, 232)),
+        Property("مدينة نصر", 4400, 1000, Color.rgb(230, 190, 80)),
+        Property("مكرم عبيد", 4600, 1050, Color.rgb(230, 190, 80)),
+        Property("السجن", 0, 0, Color.GRAY),
+        Property("شارع عباس العقاد", 4800, 1100, Color.rgb(100, 190, 130)),
+        Property("شارع الطيران", 5000, 1150, Color.rgb(100, 190, 130)),
+        Property("الميناء", 2000, 400, Color.LTGRAY),
+        Property("الزمالك", 5200, 1200, Color.rgb(170, 120, 230)),
+        Property("شارع أبو الفدا", 5400, 1250, Color.rgb(170, 120, 230)),
+        Property("صندوق الحظ", 0, 0, Color.rgb(85, 214, 232)),
+        Property("العاصمة الجديدة", 6000, 1400, Color.rgb(240, 150, 80)),
+        Property("البرج التجاري", 6500, 1500, Color.rgb(240, 150, 80)),
+        Property("ضريبة", 0, 0, Color.rgb(255, 100, 100)),
+        Property("المدينة الساحلية", 7000, 1600, Color.rgb(100, 180, 220)),
+        Property("المنتجع السياحي", 7500, 1800, Color.rgb(100, 180, 220)),
+        Property("فرصة", 0, 0, Color.rgb(85, 214, 232)),
+        Property("المنطقة الصناعية", 8000, 2000, Color.rgb(160, 160, 170)),
+        Property("المصنع الكبير", 8500, 2200, Color.rgb(160, 160, 170)),
+        Property("المحطة المركزية", 2500, 500, Color.LTGRAY),
+        Property("الحي الملكي", 9500, 2500, Color.rgb(220, 180, 80)),
+        Property("القصر الكبير", 11000, 3000, Color.rgb(220, 180, 80))
+    )
+
+    private var currentPlayer = 0
+    private var dice1 = 1
+    private var dice2 = 1
+    private var hasRolled = false
+    private var moving = false
+    private var message = "ابدأ اللعب! اضغط على زر رمي النرد"
+    private var round = 1
+    private var gameOver = false
+
+    private var boardLeft = 0f
+    private var boardTop = 0f
+    private var boardSize = 0f
+    private var cell = 0f
+    private var sideLeft = 0f
+    private var sideWidth = 0f
+
+    private var buttonRoll = RectF()
+    private var buttonBuy = RectF()
+    private var buttonBuild = RectF()
+    private var buttonEnd = RectF()
+    private var buttonCards = RectF()
+    private var buttonReset = RectF()
+
+    private val random = Random(System.currentTimeMillis())
+
+    constructor() : super(null)
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        canvas.drawColor(bg)
+
+        val w = width.toFloat()
+        val h = height.toFloat()
+
+        val margin = 18f
+        boardSize = minOf(h - margin * 2, w * 0.67f)
+        boardLeft = margin
+        boardTop = (h - boardSize) / 2f
+        cell = boardSize / 11f
+
+        sideLeft = boardLeft + boardSize + 22f
+        sideWidth = w - sideLeft - margin
+
+        drawBoard(canvas)
+        drawPlayers(canvas)
+        drawSidePanel(canvas)
     }
 
-    inner class GameView : View(this@MainActivity) {
+    private fun text(
+        canvas: Canvas,
+        value: String,
+        x: Float,
+        y: Float,
+        size: Float,
+        color: Int = white,
+        bold: Boolean = false,
+        align: Paint.Align = Paint.Align.LEFT
+    ) {
+        paint.color = color
+        paint.textSize = size
+        paint.typeface = if (bold)
+            Typeface.create("sans-serif", Typeface.BOLD)
+        else
+            Typeface.create("sans-serif", Typeface.NORMAL)
+        paint.textAlign = align
+        canvas.drawText(value, x, y, paint)
+    }
 
-        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private fun rounded(
+        canvas: Canvas,
+        rect: RectF,
+        color: Int,
+        radius: Float = 12f
+    ) {
+        paint.color = color
+        canvas.drawRoundRect(rect, radius, radius, paint)
+    }
 
-        private val names = arrayOf(
-            "أنت", "أحمد", "سارة", "محمود"
+    private fun drawBoard(canvas: Canvas) {
+        val outer = RectF(
+            boardLeft,
+            boardTop,
+            boardLeft + boardSize,
+            boardTop + boardSize
         )
 
-        private val colors = intArrayOf(
-            Color.rgb(20, 130, 255),
-            Color.rgb(235, 45, 45),
-            Color.rgb(190, 45, 220),
-            Color.rgb(20, 180, 90)
-        )
+        rounded(canvas, outer, Color.rgb(33, 43, 60), 18f)
 
-        private val money = intArrayOf(
-            15000, 12500, 13700, 14200
-        )
+        for (i in 0 until 40) {
+            val rect = getCellRect(i)
+            rounded(canvas, rect, Color.rgb(239, 235, 218), 4f)
 
-        private val positions = IntArray(4)
+            val prop = properties[i]
 
-        private val owners = IntArray(40) { -1 }
-
-        private val levels = IntArray(40)
-
-        private val prices = intArrayOf(
-            0, 600, 800, 900, 1000,
-            1100, 1200, 1300, 1400, 1500,
-            0, 1600, 1700, 1800, 1900,
-            2000, 2100, 2200, 2300, 2400,
-            0, 2500, 2600, 2700, 2800,
-            2900, 3000, 3100, 3200, 3300,
-            0, 3400, 3500, 3600, 3700,
-            3800, 3900, 4000, 4100, 4200
-        )
-
-        private val places = arrayOf(
-            "البداية",
-            "القاهرة",
-            "الجيزة",
-            "الاتصالات",
-            "أسيوط",
-            "سوهاج",
-            "قنا",
-            "الأقصر",
-            "محطة القطار",
-            "أسوان",
-            "السجن",
-            "المنيا",
-            "بني سويف",
-            "الفيوم",
-            "طنطا",
-            "المنصورة",
-            "السكة الحديد",
-            "بورسعيد",
-            "الإسماعيلية",
-            "السويس",
-            "الاستراحة",
-            "دمياط",
-            "دمنهور",
-            "الإسكندرية",
-            "الكهرباء",
-            "طنطا",
-            "المنوفية",
-            "كفر الشيخ",
-            "مطروح",
-            "العلمين",
-            "اذهب للسجن",
-            "مرسى مطروح",
-            "شرم الشيخ",
-            "الغردقة",
-            "الأقصر",
-            "بني سويف",
-            "المنيا",
-            "أسوان",
-            "المياه",
-            "القاهرة الجديدة"
-        )
-
-        private var currentPlayer = 0
-        private var rolled = false
-
-        private var die1 = 1
-        private var die2 = 1
-
-        private var message =
-            "أهلاً بك في بنك الحظ!"
-
-        private var sx = 1f
-        private var ox = 0f
-        private var oy = 0f
-
-        private val W = 1536f
-        private val H = 864f
-
-        private var boardImage =
-            try {
-                assets.open("board.png").use {
-                    BitmapFactory.decodeStream(it)
-                }
-            } catch (_: Exception) {
-                null
-            }
-
-        override fun onDraw(canvas: Canvas) {
-            super.onDraw(canvas)
-
-            canvas.drawColor(Color.rgb(8, 10, 24))
-
-            sx = minOf(
-                width / W,
-                height / H
-            )
-
-            ox = (width - W * sx) / 2f
-            oy = (height - H * sx) / 2f
-
-            canvas.save()
-
-            canvas.translate(ox, oy)
-            canvas.scale(sx, sx)
-
-            if (boardImage != null) {
-                paint.style = Paint.Style.FILL
-
-                canvas.drawBitmap(
-                    boardImage!!,
-                    null,
-                    RectF(0f, 0f, W, H),
+            if (prop.price > 0) {
+                paint.color = prop.color
+                canvas.drawRect(
+                    rect.left + 2f,
+                    rect.top + 2f,
+                    rect.right - 2f,
+                    rect.top + 9f,
                     paint
                 )
+            }
+
+            if (i == 0) {
+                text(canvas, "بداية", rect.centerX(), rect.centerY(),
+                    11f, Color.BLACK, true, Paint.Align.CENTER)
+            } else if (i == 10) {
+                text(canvas, "السجن", rect.centerX(), rect.centerY(),
+                    10f, Color.BLACK, true, Paint.Align.CENTER)
+            } else if (i == 20) {
+                text(canvas, "زيارة", rect.centerX(), rect.centerY(),
+                    10f, Color.BLACK, true, Paint.Align.CENTER)
+            } else if (i == 30) {
+                text(canvas, "اذهب للسجن", rect.centerX(), rect.centerY(),
+                    8f, Color.BLACK, true, Paint.Align.CENTER)
             } else {
-                drawBoard(canvas)
-            }
-
-            drawPlayers(canvas)
-            drawOwnedProperties(canvas)
-            drawDice(canvas)
-            drawInterface(canvas)
-
-            canvas.restore()
-        }
-
-        private fun drawBoard(canvas: Canvas) {
-
-            paint.color = Color.rgb(12, 20, 35)
-
-            canvas.drawRect(
-                0f, 0f, W, H, paint
-            )
-
-            paint.color = Color.rgb(145, 92, 36)
-
-            canvas.drawRoundRect(
-                150f, 100f,
-                1380f, 780f,
-                35f, 35f,
-                paint
-            )
-
-            paint.color = Color.rgb(10, 75, 100)
-
-            canvas.drawRoundRect(
-                330f, 245f,
-                1200f, 660f,
-                35f, 35f,
-                paint
-            )
-
-            text(
-                canvas,
-                "بنك الحظ",
-                765f, 430f,
-                65f,
-                Color.WHITE
-            )
-
-            text(
-                canvas,
-                "مصر أجمل بلاد الدنيا",
-                765f, 490f,
-                25f,
-                Color.YELLOW
-            )
-
-            for (i in 0 until 40) {
-                val p = tile(i)
-
-                paint.color = Color.rgb(
-                    245, 210, 150
-                )
-
-                canvas.drawRoundRect(
-                    p.first - 38f,
-                    p.second - 25f,
-                    p.first + 38f,
-                    p.second + 25f,
-                    7f, 7f, paint
-                )
-
                 text(
                     canvas,
-                    (i + 1).toString(),
-                    p.first,
-                    p.second + 7f,
-                    18f,
-                    Color.BLACK
-                )
-            }
-        }
-
-        private fun text(
-            canvas: Canvas,
-            value: String,
-            x: Float,
-            y: Float,
-            size: Float,
-            color: Int
-        ) {
-            paint.color = color
-            paint.textSize = size
-            paint.textAlign = Paint.Align.CENTER
-            paint.typeface =
-                android.graphics.Typeface.DEFAULT_BOLD
-
-            canvas.drawText(
-                value,
-                x, y, paint
-            )
-        }
-
-        private fun drawInterface(canvas: Canvas) {
-
-            val x = floatArrayOf(
-                150f, 480f, 800f, 1120f
-            )
-
-            for (i in names.indices) {
-
-                text(
-                    canvas,
-                    names[i],
-                    x[i],
-                    52f,
-                    27f,
-                    Color.WHITE
-                )
-
-                text(
-                    canvas,
-                    money[i].toString(),
-                    x[i],
-                    85f,
-                    25f,
-                    Color.YELLOW
+                    prop.name.take(12),
+                    rect.centerX(),
+                    rect.centerY() + 3f,
+                    8f,
+                    Color.DKGRAY,
+                    true,
+                    Paint.Align.CENTER
                 )
             }
 
-            text(
-                canvas,
-                "الدور الحالي",
-                105f, 175f,
-                24f,
-                Color.WHITE
-            )
+            if (prop.owner >= 0) {
+                paint.color = players[prop.owner].color
+                canvas.drawCircle(rect.right - 7f, rect.top + 15f, 4f, paint)
+            }
 
-            text(
-                canvas,
-                names[currentPlayer],
-                105f, 215f,
-                30f,
-                Color.YELLOW
-            )
-
-            drawButton(
-                canvas, 1400f, 130f,
-                "🎲 رمي النرد"
-            )
-
-            drawButton(
-                canvas, 1400f, 235f,
-                "🏠 شراء العقار"
-            )
-
-            drawButton(
-                canvas, 1400f, 340f,
-                "⬆ التطوير"
-            )
-
-            drawButton(
-                canvas, 1400f, 445f,
-                "💰 دفع الإيجار"
-            )
-
-            drawButton(
-                canvas, 1400f, 550f,
-                "العقارات"
-            )
-
-            drawButton(
-                canvas, 1400f, 655f,
-                "إنهاء الدور"
-            )
-
-            text(
-                canvas,
-                message,
-                760f, 840f,
-                25f,
-                Color.WHITE
-            )
-
-            text(
-                canvas,
-                "الأموال المتبقية: " +
-                    money[currentPlayer],
-                180f, 825f,
-                26f,
-                Color.YELLOW
-            )
-        }
-
-        private fun drawButton(
-            canvas: Canvas,
-            x: Float,
-            y: Float,
-            label: String
-        ) {
-            paint.color = Color.rgb(15, 40, 75)
-
-            canvas.drawRoundRect(
-                x - 100f, y - 35f,
-                x + 100f, y + 35f,
-                22f, 22f, paint
-            )
-
-            paint.color = Color.rgb(255, 195, 60)
-            paint.style = Paint.Style.STROKE
-            paint.strokeWidth = 3f
-
-            canvas.drawRoundRect(
-                x - 100f, y - 35f,
-                x + 100f, y + 35f,
-                22f, 22f, paint
-            )
-
-            paint.style = Paint.Style.FILL
-
-            text(
-                canvas,
-                label,
-                x, y + 9f,
-                23f,
-                Color.WHITE
-            )
-        }
-
-        private fun drawPlayers(canvas: Canvas) {
-
-            for (i in positions.indices) {
-
-                val p = tile(positions[i])
-
-                val dx =
-                    if (i % 2 == 0) -16f else 16f
-
-                val dy =
-                    if (i < 2) -12f else 12f
-
-                paint.color = Color.BLACK
-
-                canvas.drawCircle(
-                    p.first + dx,
-                    p.second + dy,
-                    19f, paint
-                )
-
-                paint.color = colors[i]
-
-                canvas.drawCircle(
-                    p.first + dx,
-                    p.second + dy,
-                    16f, paint
-                )
-
-                paint.color = Color.WHITE
-                paint.style = Paint.Style.STROKE
-                paint.strokeWidth = 3f
-
-                canvas.drawCircle(
-                    p.first + dx,
-                    p.second + dy,
-                    16f, paint
-                )
-
-                paint.style = Paint.Style.FILL
-
-                text(
-                    canvas,
-                    (i + 1).toString(),
-                    p.first + dx,
-                    p.second + dy + 6f,
-                    15f,
-                    Color.WHITE
-                )
+            if (prop.level > 0) {
+                text(canvas, "★${prop.level}", rect.centerX(),
+                    rect.bottom - 4f, 8f, Color.rgb(180, 80, 20),
+                    true, Paint.Align.CENTER)
             }
         }
 
-        private fun drawOwnedProperties(
-            canvas: Canvas
-        ) {
-            for (i in owners.indices) {
+        val center = RectF(
+            boardLeft + cell * 2f,
+            boardTop + cell * 2f,
+            boardLeft + cell * 9f,
+            boardTop + cell * 9f
+        )
 
-                if (owners[i] >= 0) {
+        rounded(canvas, center, Color.rgb(17, 25, 39), 12f)
 
-                    val p = tile(i)
+        text(canvas, "بنك الحظ", center.centerX(),
+            center.centerY() - 22f, 32f, purple, true, Paint.Align.CENTER)
 
-                    paint.color =
-                        colors[owners[i]]
+        text(canvas, "لعبة العقارات والتجارة", center.centerX(),
+            center.centerY() + 12f, 15f, white, true, Paint.Align.CENTER)
 
-                    canvas.drawCircle(
-                        p.first + 25f,
-                        p.second - 22f,
-                        9f,
-                        paint
-                    )
-                }
+        text(canvas, "الجولة $round", center.centerX(),
+            center.centerY() + 38f, 13f, cyan, true, Paint.Align.CENTER)
+    }
+
+    private fun getCellRect(index: Int): RectF {
+        val x: Int
+        val y: Int
+
+        when {
+            index in 0..10 -> {
+                x = 10 - index
+                y = 10
+            }
+            index in 11..20 -> {
+                x = 0
+                y = 9 - (index - 11)
+            }
+            index in 21..30 -> {
+                x = index - 20
+                y = 0
+            }
+            else -> {
+                x = 10
+                y = index - 30
             }
         }
 
-        private fun drawDice(canvas: Canvas) {
+        return RectF(
+            boardLeft + x * cell,
+            boardTop + y * cell,
+            boardLeft + (x + 1) * cell,
+            boardTop + (y + 1) * cell
+        )
+    }
 
-            drawDie(
-                canvas, 690f, 390f, die1
-            )
+    private fun drawPlayers(canvas: Canvas) {
+        for ((index, player) in players.withIndex()) {
+            if (player.bankrupt) continue
 
-            drawDie(
-                canvas, 800f, 390f, die2
-            )
-        }
+            val rect = getCellRect(player.position)
+            val offset = index % 4
 
-        private fun drawDie(
-            canvas: Canvas,
-            x: Float,
-            y: Float,
-            number: Int
-        ) {
-            paint.color = Color.WHITE
+            val cx = rect.centerX() + when (offset) {
+                0 -> -cell * 0.22f
+                1 -> cell * 0.22f
+                2 -> -cell * 0.22f
+                else -> cell * 0.22f
+            }
 
-            canvas.drawRoundRect(
-                x, y,
-                x + 75f, y + 75f,
-                14f, 14f, paint
-            )
-
-            val dots = when (number) {
-                1 -> listOf(37f to 37f)
-                2 -> listOf(18f to 18f, 56f to 56f)
-                3 -> listOf(
-                    18f to 18f,
-                    37f to 37f,
-                    56f to 56f
-                )
-                4 -> listOf(
-                    18f to 18f,
-                    56f to 18f,
-                    18f to 56f,
-                    56f to 56f
-                )
-                5 -> listOf(
-                    18f to 18f,
-                    56f to 18f,
-                    37f to 37f,
-                    18f to 56f,
-                    56f to 56f
-                )
-                else -> listOf(
-                    18f to 18f,
-                    18f to 37f,
-                    18f to 56f,
-                    56f to 18f,
-                    56f to 37f,
-                    56f to 56f
-                )
+            val cy = rect.centerY() + when (offset) {
+                0, 1 -> -cell * 0.12f
+                else -> cell * 0.20f
             }
 
             paint.color = Color.BLACK
+            canvas.drawCircle(cx + 1f, cy + 2f, 7f, paint)
 
-            for (dot in dots) {
-                canvas.drawCircle(
-                    x + dot.first,
-                    y + dot.second,
-                    6f,
-                    paint
-                )
+            paint.color = player.color
+            canvas.drawCircle(cx, cy, 6f, paint)
+
+            paint.color = white
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = 1.5f
+            canvas.drawCircle(cx, cy, 6f, paint)
+            paint.style = Paint.Style.FILL
+        }
+    }
+    private fun drawSidePanel(canvas: Canvas) {
+        val panelRect = RectF(
+            sideLeft,
+            15f,
+            sideLeft + sideWidth,
+            height - 15f
+        )
+
+        rounded(canvas, panelRect, panel, 18f)
+
+        val x = sideLeft + 16f
+        val right = sideLeft + sideWidth - 16f
+        var y = 42f
+
+        text(canvas, "بنك الحظ", x, y, 23f, purple, true)
+        y += 27f
+
+        text(canvas, "دور اللاعب: ${players[currentPlayer].name}",
+            x, y, 15f, players[currentPlayer].color, true)
+        y += 25f
+
+        for (p in players) {
+            val status = if (p.bankrupt) "مفلس" else "${p.money} جنيه"
+            text(canvas, "${p.name}: $status", x, y, 12f,
+                if (p.bankrupt) Color.GRAY else white, true)
+            y += 20f
+        }
+
+        y += 5f
+
+        val diceRect = RectF(x, y, right, y + 55f)
+        rounded(canvas, diceRect, Color.rgb(33, 42, 61), 10f)
+
+        text(canvas, "🎲  $dice1     $dice2",
+            diceRect.centerX(), diceRect.centerY() + 8f,
+            24f, cyan, true, Paint.Align.CENTER)
+
+        y += 68f
+
+        text(canvas, message.take(55), x, y, 12f, muted, true)
+        y += 22f
+
+        val gap = 8f
+        val buttonHeight = 39f
+        val buttonWidth = (sideWidth - 32f - gap) / 2f
+
+        buttonRoll = RectF(x, y, x + buttonWidth, y + buttonHeight)
+        buttonBuy = RectF(x + buttonWidth + gap, y, right, y + buttonHeight)
+
+        drawButton(canvas, buttonRoll, "رمي النرد", purple)
+        drawButton(canvas, buttonBuy, "شراء", Color.rgb(40, 150, 110))
+
+        y += buttonHeight + 8f
+
+        buttonBuild = RectF(x, y, x + buttonWidth, y + buttonHeight)
+        buttonCards = RectF(x + buttonWidth + gap, y, right, y + buttonHeight)
+
+        drawButton(canvas, buttonBuild, "تطوير", Color.rgb(180, 120, 45))
+        drawButton(canvas, buttonCards, "عقاراتي", Color.rgb(50, 125, 165))
+
+        y += buttonHeight + 8f
+
+        buttonEnd = RectF(x, y, x + buttonWidth, y + buttonHeight)
+        buttonReset = RectF(x + buttonWidth + gap, y, right, y + buttonHeight)
+
+        drawButton(canvas, buttonEnd, "إنهاء الدور", Color.rgb(90, 95, 120))
+        drawButton(canvas, buttonReset, "القواعد / إعادة", Color.rgb(130, 70, 90))
+
+        y += buttonHeight + 12f
+
+        text(canvas, "العقار الحالي:", x, y, 12f, cyan, true)
+        y += 19f
+
+        val prop = properties[players[currentPlayer].position]
+        text(canvas, prop.name, x, y, 12f, white, true)
+        y += 18f
+
+        if (prop.price > 0) {
+            text(canvas, "السعر: ${prop.price} جنيه", x, y, 11f, muted)
+            y += 17f
+            text(canvas, "الإيجار: ${prop.rent} جنيه", x, y, 11f, muted)
+        } else {
+            text(canvas, "خانة خاصة", x, y, 11f, muted)
+        }
+    }
+
+    private fun drawButton(
+        canvas: Canvas,
+        rect: RectF,
+        label: String,
+        color: Int
+    ) {
+        rounded(canvas, rect, color, 9f)
+        text(canvas, label, rect.centerX(), rect.centerY() + 5f,
+            12f, white, true, Paint.Align.CENTER)
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (event.action != MotionEvent.ACTION_UP) return true
+
+        val x = event.x
+        val y = event.y
+
+        if (buttonRoll.contains(x, y)) {
+            rollDice()
+        } else if (buttonBuy.contains(x, y)) {
+            buyProperty()
+        } else if (buttonBuild.contains(x, y)) {
+            upgradeProperty()
+        } else if (buttonEnd.contains(x, y)) {
+            endTurn()
+        } else if (buttonCards.contains(x, y)) {
+            showProperties()
+        } else if (buttonReset.contains(x, y)) {
+            if (gameOver) {
+                resetGame()
+            } else {
+                message = "الهدف: شراء العقارات وجمع الإيجار!"
             }
         }
 
-        private fun tile(i: Int): Pair<Float, Float> {
+        invalidate()
+        return true
+    }
 
-            return when {
-                i < 10 ->
-                    Pair(
-                        1230f - i * 105f,
-                        710f
-                    )
+    private fun rollDice() {
+        if (gameOver || moving) return
 
-                i < 20 ->
-                    Pair(
-                        285f,
-                        710f - (i - 10) * 65f
-                    )
-
-                i < 30 ->
-                    Pair(
-                        285f + (i - 20) * 105f,
-                        125f
-                    )
-
-                else ->
-                    Pair(
-                        1230f,
-                        125f + (i - 30) * 65f
-                    )
-            }
+        if (hasRolled) {
+            message = "أنهِ دورك أولاً"
+            return
         }
 
-        override fun onTouchEvent(
-            event: MotionEvent
-        ): Boolean {
+        val player = players[currentPlayer]
 
-            if (
-                event.action !=
-                MotionEvent.ACTION_UP
-            ) return true
-
-            val x = (event.x - ox) / sx
-            val y = (event.y - oy) / sx
-
-            if (x > 1290f) {
-
-                when {
-                    y in 90f..185f ->
-                        rollDice()
-
-                    y in 190f..290f ->
-                        buyProperty()
-
-                    y in 295f..395f ->
-                        upgradeProperty()
-
-                    y in 400f..500f ->
-                        message =
-                            "الإيجار يتم دفعه تلقائياً"
-
-                    y in 505f..610f ->
-                        showProperties()
-
-                    y in 615f..720f ->
-                        endTurn()
-                }
-            }
-
-            invalidate()
-            return true
+        if (player.bankrupt) {
+            endTurn()
+            return
         }
 
-        private fun rollDice() {
+        if (player.inJail) {
+            player.jailTurns--
 
-            if (rolled) {
-                message =
-                    "أنهِ دورك أولاً"
+            if (player.jailTurns > 0) {
+                message = "أنت في السجن! انتظر دورًا آخر"
+                hasRolled = true
                 return
             }
 
-            die1 = Random.nextInt(1, 7)
-            die2 = Random.nextInt(1, 7)
-
-            val steps = die1 + die2
-
-            val old = positions[currentPlayer]
-
-            val next = (old + steps) % 40
-
-            if (old + steps >= 40) {
-                money[currentPlayer] += 2000
-            }
-
-            positions[currentPlayer] = next
-
-            rolled = true
-
-            resolvePosition(next)
-
-            invalidate()
+            player.inJail = false
+            message = "خرجت من السجن!"
         }
 
-        private fun resolvePosition(p: Int) {
+        dice1 = random.nextInt(1, 7)
+        dice2 = random.nextInt(1, 7)
 
-            val owner = owners[p]
+        hasRolled = true
+        val steps = dice1 + dice2
 
-            if (owner >= 0 &&
-                owner != currentPlayer
-            ) {
+        message = "${player.name} رمى النرد: $steps"
+        movePlayer(steps)
+    }
 
-                val rent =
-                    250 + levels[p] * 200
+    private fun movePlayer(steps: Int) {
+        val player = players[currentPlayer]
+        moving = true
 
-                money[currentPlayer] -= rent
-                money[owner] += rent
+        var moved = 0
 
-                message =
-                    "دفعت $rent جنيه إيجاراً إلى ${names[owner]}"
+        val runnable = object : Runnable {
+            override fun run() {
+                if (moved < steps) {
+                    player.position = (player.position + 1) % 40
 
-            } else if (owner == currentPlayer) {
-
-                message =
-                    "هذا العقار ملكك بالفعل"
-
-            } else if (prices[p] > 0) {
-
-                message =
-                    "وصلت إلى ${places[p]}"
-
-            } else {
-
-                when (p) {
-                    10 -> message = "زيارة السجن"
-
-                    20 -> message = "استراحة مجانية"
-
-                    30 -> {
-                        positions[currentPlayer] = 10
-                        message = "اذهب إلى السجن!"
+                    if (player.position == 0) {
+                        player.money += 2000
+                        message = "مررت بالبداية! حصلت على 2000 جنيه"
                     }
 
-                    else -> message = "خانة خاصة"
+                    moved++
+                    invalidate()
+                    postDelayed(this, 180)
+                } else {
+                    moving = false
+                    landOnProperty()
+                    invalidate()
                 }
             }
         }
 
-        private fun buyProperty() {
+        post(runnable)
+    }
 
-            if (!rolled) {
-                message = "ارمِ النرد أولاً"
-                return
+    private fun landOnProperty() {
+        val player = players[currentPlayer]
+        val index = player.position
+        val prop = properties[index]
+
+        when (index) {
+            10, 20 -> {
+                message = "زيارة مجانية"
             }
 
-            val p = positions[currentPlayer]
-            val price = prices[p]
-
-            if (price <= 0 || owners[p] >= 0) {
-                message = "العقار غير متاح للشراء"
-            } else if (money[currentPlayer] < price) {
-                message = "رصيدك غير كافٍ"
-            } else {
-                money[currentPlayer] -= price
-                owners[p] = currentPlayer
-
-                message =
-                    "اشتريت ${places[p]} مقابل $price جنيه"
+            30 -> {
+                player.position = 10
+                player.inJail = true
+                player.jailTurns = 1
+                message = "ذهبت إلى السجن!"
             }
 
-            invalidate()
+            7, 19, 28, 34 -> {
+                drawChanceCard()
+            }
+
+            13, 31 -> {
+                player.money -= 1000
+                message = "دفعت ضريبة 1000 جنيه"
+                checkBankruptcy()
+            }
+
+            else -> {
+                if (prop.owner >= 0 && prop.owner != currentPlayer) {
+                    val rent = prop.rent * (prop.level + 1)
+                    player.money -= rent
+                    players[prop.owner].money += rent
+                    message = "دفعت إيجارًا ${rent} جنيه إلى ${players[prop.owner].name}"
+                    checkBankruptcy()
+                } else if (prop.owner == currentPlayer) {
+                    message = "هذا العقار ملكك بالفعل"
+                } else {
+                    message = "يمكنك شراء ${prop.name} مقابل ${prop.price}"
+                }
+            }
         }
 
-        private fun upgradeProperty() {
+        invalidate()
+    }
 
-            if (!rolled) {
-                message = "ارمِ النرد أولاً"
-                return
-            }
-
-            val p = positions[currentPlayer]
-
-            if (owners[p] != currentPlayer) {
-                message = "هذا العقار ليس ملكك"
-            } else if (levels[p] >= 4) {
-                message = "وصل العقار لأعلى مستوى"
-            } else if (money[currentPlayer] < 1000) {
-                message = "رصيدك غير كافٍ"
-            } else {
-                money[currentPlayer] -= 1000
-                levels[p]++
-
-                message =
-                    "تم تطوير ${places[p]}"
-            }
-
+    private fun buyProperty() {
+        if (!hasRolled || moving || gameOver) {
+            message = "ارمِ النرد أولاً"
             invalidate()
+            return
         }
 
-        private fun showProperties() {
+        val player = players[currentPlayer]
+        val prop = properties[player.position]
 
-            val list = owners.indices.filter {
-                owners[it] == currentPlayer
+        if (prop.price <= 0) {
+            message = "لا يمكن شراء هذه الخانة"
+        } else if (prop.owner >= 0) {
+            message = "هذا العقار مملوك بالفعل"
+        } else if (player.money < prop.price) {
+            message = "رصيدك لا يكفي لشراء العقار"
+        } else {
+            player.money -= prop.price
+            prop.owner = currentPlayer
+            message = "مبروك! اشتريت ${prop.name}"
+        }
+
+        invalidate()
+    }
+
+    private fun upgradeProperty() {
+        val player = players[currentPlayer]
+        val prop = properties[player.position]
+
+        if (!hasRolled || moving) {
+            message = "ارمِ النرد أولاً"
+        } else if (prop.owner != currentPlayer) {
+            message = "يجب أن تقف على عقار تملكه"
+        } else if (prop.level >= 3) {
+            message = "وصل العقار لأقصى تطوير"
+        } else {
+            val cost = prop.price / 2
+
+            if (player.money >= cost) {
+                player.money -= cost
+                prop.level++
+                message = "تم تطوير ${prop.name} إلى المستوى ${prop.level}"
+            } else {
+                message = "لا تملك مالًا كافيًا للتطوير"
+            }
+        }
+
+        invalidate()
+    }
+
+    private fun drawChanceCard() {
+        val player = players[currentPlayer]
+
+        when (random.nextInt(6)) {
+            0 -> {
+                player.money += 1500
+                message = "بطاقة حظ: ربحت 1500 جنيه!"
             }
 
-            val result = if (list.isEmpty()) {
-                "لا تمتلك عقارات"
-            } else {
-                list.joinToString("، ") {
-                    places[it]
+            1 -> {
+                player.money -= 1000
+                message = "بطاقة حظ: دفعت غرامة 1000 جنيه"
+            }
+
+            2 -> {
+                player.money += 2500
+                message = "مكافأة استثمار: ربحت 2500 جنيه!"
+            }
+
+            3 -> {
+                player.position = 0
+                player.money += 2000
+                message = "عدت إلى البداية وربحت 2000 جنيه"
+            }
+
+            4 -> {
+                player.inJail = true
+                player.jailTurns = 1
+                player.position = 10
+                message = "بطاقة حظ: اذهب إلى السجن!"
+            }
+
+            else -> {
+                player.money += 500
+                message = "هدية من البنك: 500 جنيه"
+            }
+        }
+
+        checkBankruptcy()
+    }
+
+    private fun showProperties() {
+        val owned = properties.filter { it.owner == currentPlayer }
+
+        message = if (owned.isEmpty()) {
+            "لا تملك أي عقارات حتى الآن"
+        } else {
+            "عقاراتك: " + owned.take(3).joinToString("، ") { it.name }
+        }
+
+        invalidate()
+    }
+
+    private fun endTurn() {
+        if (moving || gameOver) return
+
+        hasRolled = false
+
+        var attempts = 0
+
+        do {
+            currentPlayer = (currentPlayer + 1) % players.size
+            attempts++
+        } while (players[currentPlayer].bankrupt && attempts < players.size)
+
+        if (players.count { !it.bankrupt } <= 1) {
+            finishGame()
+            return
+        }
+
+        if (currentPlayer == 0) round++
+
+        message = "دور ${players[currentPlayer].name}"
+        invalidate()
+    }
+
+    private fun checkBankruptcy() {
+        val player = players[currentPlayer]
+
+        if (player.money < 0) {
+            player.bankrupt = true
+            player.money = 0
+
+            for (prop in properties) {
+                if (prop.owner == currentPlayer) {
+                    prop.owner = -1
+                    prop.level = 0
                 }
             }
 
-            Toast.makeText(
-                this@MainActivity,
-                result,
-                Toast.LENGTH_LONG
-            ).show()
+            message = "${player.name} أعلن إفلاسه!"
         }
 
-        private fun endTurn() {
-
-            if (!rolled) {
-                message = "ارمِ النرد أولاً"
-                return
-            }
-
-            rolled = false
-
-            currentPlayer =
-                (currentPlayer + 1) % 4
-
-            message =
-                "دور ${names[currentPlayer]}"
-
-            invalidate()
+        if (players.count { !it.bankrupt } <= 1) {
+            finishGame()
         }
+    }
+
+    private fun finishGame() {
+        gameOver = true
+
+        val winner = players.firstOrNull { !it.bankrupt }
+
+        message = if (winner != null) {
+            "الفائز هو ${winner.name}! اضغط إعادة لبدء لعبة جديدة"
+        } else {
+            "انتهت اللعبة! اضغط إعادة"
+        }
+    }
+
+    private fun resetGame() {
+        for (p in players) {
+            p.money = 15000
+            p.position = 0
+            p.bankrupt = false
+            p.inJail = false
+            p.jailTurns = 0
+        }
+
+        for (prop in properties) {
+            prop.owner = -1
+            prop.level = 0
+        }
+
+        currentPlayer = 0
+        dice1 = 1
+        dice2 = 1
+        hasRolled = false
+        moving = false
+        gameOver = false
+        round = 1
+        message = "لعبة جديدة! ارمِ النرد للبدء"
+
+        invalidate()
     }
 }
