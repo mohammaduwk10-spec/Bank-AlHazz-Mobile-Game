@@ -1,0 +1,34 @@
+
+name: Extract Game Files
+
+on:
+  workflow_dispatch:
+    inputs:
+      zip_file:
+        description: "ZIP file path"
+        required: true
+        default: "game.zip"
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Extract game
+        run: |
+          python extract_game.py "${{ inputs.zip_file }}" --output game_files
+
+      - name: Upload extracted files
+        uses: actions/upload-artifact@v4
+        with:
+          name: extracted-game-files
+          path: game_files/
+          
