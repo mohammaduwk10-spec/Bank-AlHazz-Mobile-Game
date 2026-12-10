@@ -1,7 +1,9 @@
+
 package com.bankalhazz.game
 
 import android.app.Activity
 import android.os.Bundle
+import android.content.Context
 import android.content.pm.ActivityInfo
 import android.graphics.*
 import android.view.MotionEvent
@@ -14,7 +16,7 @@ class MainActivity : Activity() {
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         window.statusBarColor = Color.rgb(9, 11, 19)
         window.navigationBarColor = Color.rgb(9, 11, 19)
-        setContentView(BankGameView())
+        setContentView(BankGameView(this))
     }
 }
 
@@ -37,7 +39,7 @@ private data class Property(
     var level: Int = 0
 )
 
-private class BankGameView : View {
+private class BankGameView(context: Context) : View(context) {
 
     private val bg = Color.rgb(9, 11, 19)
     private val panel = Color.rgb(21, 26, 41)
@@ -122,8 +124,6 @@ private class BankGameView : View {
     private var buttonReset = RectF()
 
     private val random = Random(System.currentTimeMillis())
-
-    constructor() : super(null)
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
@@ -322,6 +322,7 @@ private class BankGameView : View {
             paint.style = Paint.Style.FILL
         }
     }
+    
     private fun drawSidePanel(canvas: Canvas) {
         val panelRect = RectF(
             sideLeft,
