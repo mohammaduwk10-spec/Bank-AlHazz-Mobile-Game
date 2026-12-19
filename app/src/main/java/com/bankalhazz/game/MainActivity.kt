@@ -27,7 +27,8 @@ private data class Player(
     var position: Int = 0,
     var bankrupt: Boolean = false,
     var inJail: Boolean = false,
-    var jailTurns: Int = 0
+    var jailTurns: Int = 0,
+    var startPasses: Int = 0
 )
 
 private data class Property(
@@ -163,6 +164,7 @@ private class BankGameView(context: Context) : View(context) {
         else
             Typeface.create("sans-serif", Typeface.NORMAL)
         paint.textAlign = align
+        paint.style = Paint.Style.FILL
         canvas.drawText(value, x, y, paint)
     }
 
@@ -173,6 +175,7 @@ private class BankGameView(context: Context) : View(context) {
         radius: Float = 12f
     ) {
         paint.color = color
+        paint.style = Paint.Style.FILL
         canvas.drawRoundRect(rect, radius, radius, paint)
     }
 
@@ -188,12 +191,19 @@ private class BankGameView(context: Context) : View(context) {
 
         for (i in 0 until 40) {
             val rect = getCellRect(i)
-            rounded(canvas, rect, Color.rgb(239, 235, 218)
+            val prop = properties[i]
 
-            val prop = properties[
+            val ownerColor = if (prop.owner >= 0) {
+                players[prop.owner].color
+            } else {
+                Color.rgb(239, 235, 218)
+            }
+
+            rounded(canvas, rect, ownerColor, 4f)
 
             if (prop.price > 0) {
                 paint.color = prop.color
+                paint.style = Paint.Style.FILL
                 canvas.drawRect(
                     rect.left + 2f,
                     rect.top + 2f,
@@ -229,7 +239,7 @@ private class BankGameView(context: Context) : View(context) {
             }
 
             if (prop.owner >= 0) {
-                paint.color = players[prop.owner].color
+                paint.color = Color.BLACK
                 canvas.drawCircle(rect.right - 7f, rect.top + 15f, 4f, paint)
             }
 
@@ -322,7 +332,7 @@ private class BankGameView(context: Context) : View(context) {
             paint.style = Paint.Style.FILL
         }
     }
-    
+
     private fun drawSidePanel(canvas: Canvas) {
         val panelRect = RectF(
             sideLeft,
@@ -453,6 +463,7 @@ private class BankGameView(context: Context) : View(context) {
 
         if (hasRolled) {
             message = "أنهِ دورك أولاً"
+            invalidate()
             return
         }
 
@@ -469,6 +480,7 @@ private class BankGameView(context: Context) : View(context) {
             if (player.jailTurns > 0) {
                 message = "أنت في السجن! انتظر دورًا آخر"
                 hasRolled = true
+                invalidate()
                 return
             }
 
@@ -498,12 +510,14 @@ private class BankGameView(context: Context) : View(context) {
                     player.position = (player.position + 1) % 40
 
                     if (player.position == 0) {
-    if (round <= 30) {
-        player.money += 200
-        message = "مررت بالبداية! حصلت على 200 جنيه من البنك"
-    } else {
-        message = "انتهى تمويل البنك بعد 30 دورة"
-    }
+                        player.startPasses++
+
+                        if (player.startPasses <= 30) {
+                            player.money += 200
+                            message = "مررت بالبداية! حصلت على 200 جنيه من البنك"
+                        } else {
+                            message = "انتهى تمويل البنك بعد 30 مرة مرور"
+                        }
                     }
 
                     moved++
@@ -526,6 +540,14 @@ private class BankGameView(context: Context) : View(context) {
         val prop = properties[index]
 
         when (index) {
+            0 -> {
+                message = if (player.startPasses <= 30) {
+                    "مررت بالبداية! حصلت على 200 جنيه"
+                } else {
+                    "انتهى تمويل البنك بعد 30 مرة مرور"
+                }
+            }
+
             10, 20 -> {
                 message = "زيارة مجانية"
             }
@@ -556,8 +578,10 @@ private class BankGameView(context: Context) : View(context) {
                     checkBankruptcy()
                 } else if (prop.owner == currentPlayer) {
                     message = "هذا العقار ملكك بالفعل"
-                } else {
+                } else if (prop.price > 0) {
                     message = "يمكنك شراء ${prop.name} مقابل ${prop.price}"
+                } else {
+                    message = "خانة خاصة"
                 }
             }
         }
@@ -732,6 +756,7 @@ private class BankGameView(context: Context) : View(context) {
             p.bankrupt = false
             p.inJail = false
             p.jailTurns = 0
+            p.startPasses = 0
         }
 
         for (prop in properties) {
