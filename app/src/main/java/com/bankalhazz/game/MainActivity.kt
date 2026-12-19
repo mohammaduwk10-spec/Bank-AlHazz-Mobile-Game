@@ -498,8 +498,12 @@ private class BankGameView(context: Context) : View(context) {
                     player.position = (player.position + 1) % 40
 
                     if (player.position == 0) {
-                        player.money += 2000
-                        message = "مررت بالبداية! حصلت على 2000 جنيه"
+    if (round <= 30) {
+        player.money += 200
+        message = "مررت بالبداية! حصلت على 200 جنيه من البنك"
+    } else {
+        message = "انتهى تمويل البنك بعد 30 دورة"
+    }
                     }
 
                     moved++
