@@ -190,7 +190,7 @@ private class BankGameView(context: Context) : View(context) {
             val rect = getCellRect(i)
             rounded(canvas, rect, Color.rgb(239, 235, 218)
 
-            val prop = properties[i]
+            val prop = properties[
 
             if (prop.price > 0) {
                 paint.color = prop.color
